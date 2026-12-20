@@ -1,0 +1,21 @@
+{
+  "target": "pm10",
+  "lst_2023": true,
+  "stations_2023": 7,
+  "stations_2024": 62,
+  "station_days_2023": 1887,
+  "station_days_2024": 6641,
+  "stations_2023_not_in_2024": [],
+  "cleaning_2023": {
+    "raw_rows": 64890,
+    "dropped_missing": 0,
+    "dropped_negative": 0,
+    "dropped_implausible": 0,
+    "dropped_duplicates": 0,
+    "pm25_gt_pm10_hours": 32,
+    "pm25_gt_pm10_pct": 0.17,
+    "duplicate_locations_merged": 0,
+    "colocated_pairs": [],
+    "clean_rows": 64890
+  }
+}

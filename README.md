@@ -83,6 +83,52 @@ python src/07_gp_vs_baselines.py        # ~2 min; sau --target pm10 / pm25
 
 Slide-uri: `CP3_U7.pptx`
 
+## Stratul 4: Predicție pe cazuri noi și ablație (CP4)
+
+**Noutatea față de CP3:** separ ce se vede la inferență (valorile vecinilor din ziua respectivă) de datele
+din care se învață parametrii. La „an”, „perioadă” și „eveniment”, hiperparametrii GP și arborii RF sunt
+învățați fără zilele testate. Stațiile de test sunt mereu ascunse complet.
+
+| Pas | Script | Ieșire |
+|---|---|---|
+| 7. Cazuri nevăzute (zonă, perioadă, eveniment) + ablație pe surse, IC 95% pereche | `src/08_unseen_ablation.py` | `data/processed/cp4_unseen.csv`, `cp4_ablation.csv`, `cp4_info.json`, `figures/fig_cp4_unseen.png` |
+| 8. An nevăzut (LOYO real, 2023 ↔ 2024, PM10) | `src/09_loyo.py` | `data/processed/pm_daily_2023.csv`, `cp4_loyo.csv`, `cp4_loyo_info.json` |
+
+- **Zonă nouă:** periferia (≥ 8 km de centru, 24 de stații) e ascunsă integral; antrenarea se face doar pe cele 38 de stații din centru.
+- **An nou:** în 2023, OpenAQ are doar cele 7 stații EEA (`RO0065A`–`RO0072A`); rețeaua B-x apare în 2024. Testul are două direcții:
+  - *2023 → 2024:* învăț doar pe 2023 și prezic stațiile ascunse din 2024, 5 fold-uri × 3 seed-uri;
+  - *2024 → 2023:* învăț pe 2024 și ascund pe rând fiecare dintre cele 7 stații în 2023.
+- **Perioadă nouă:** oct–dec 2024, cu parametrii învățați pe ian–aug.
+- **Eveniment:** cele 17 zile cu media orașului ≥ 50 µg/m³ PM10 (valoarea limită UE pe 24 h), nevăzute la antrenare.
+- **Ablație:** scot pe rând senzorii low-cost, jumătate din stații, vecinii din aceeași zi, LST, calendarul și coordonatele.
+  Separat, înlocuiesc LST cu AlphaEarth (`src/05_alphaearth_gee.py`): în RF intră cele 64 de valori, în GP primele 3 componente principale.
+
+**Rezultat (PM10):**
+
+- GP nu e niciodată semnificativ mai slab decât IDW. Îl bate o singură dată: la 2024 → 2023, −0,41 [−0,80; −0,11].
+- **An nou:** precizia ține (GP învățat pe 2023 față de învățat pe 2024: +0,06, nesemnificativ). În schimb, **calibrarea scade**:
+  învățat pe cele 7 stații din 2023, intervalul de 90% al GP acoperă doar 68% din valori, față de 88%. RF învățat pe 2023 e semnificativ mai slab decât IDW: +0,80 [0,40; 1,24].
+- La periferie, eroarea crește de la ~46% la ~52% din medie.
+- **RF cedează la episoade:** Δ +5,6 µg/m³ față de IDW, IC [2,8; 8,1]. GP rămâne la +0,6 (nesemnificativ), cu o acoperire de 86–90% a intervalului de 90%.
+- În ablație, singura sursă cu efect clar e **densitatea rețelei**: cu jumătate din stații, IDW +0,45 [0,29; 0,62] și GP +0,29 [0,08; 0,47].
+- LST, calendarul și coordonatele au Δ ≈ 0.
+- **AlphaEarth în locul LST:** în GP ajută marginal, −0,10 [−0,21; −0,004], iar GP ajunge la nivelul IDW. În RF strică:
+  +1,28 [0,42; 2,14]. Cu 64 de valori per stație, RF învață „amprenta” stațiilor de antrenare și nu generalizează la stații noi.
+- Cei 3 senzori low-cost citesc de 2–3 ori mai mult decât referința. La PM2.5, RF fără ei scade de la 22,1 la 14,3 µg/m³.
+
+**Decizie:** continui cu aceeași întrebare, dar pivotez contribuția spre amplasare (varianța GP, informație mutuală).
+
+```bash
+python src/08_unseen_ablation.py        # ~5 min
+# an nevazut: o singura data, descarc 2023 (cheia in .env) si LST 2023
+python src/01_download_openaq.py --start 2023-01-01 --end 2024-01-01   # -> redenumit openaq_hourly_2023.csv
+python src/02_landsat_lst_gee.py --project <ID> --start 2023-01-01 --end 2024-01-01   # -> *_2023.csv
+python src/09_loyo.py                    # ~3 min
+```
+
+Slide-uri: `CP4_U7.pptx` / `CP4_U7.pdf` · Articol, secțiunea Methods: [`docs/articol_methods_U7.md`](docs/articol_methods_U7.md)
+
 Documente: [`datacard_U7.md`](datacard_U7.md) · [`docs/SOA_U7.md`](docs/SOA_U7.md)
 
-Cheia API **nu** se pune în cod. Se citește din variabila de mediu `OPENAQ_API_KEY`.
+Cheia API **nu** se pune în cod. Se citește din variabila de mediu `OPENAQ_API_KEY`, pe care o poți ține
+într-un fișier `.env` (ignorat de git) și o încarci cu `set -a; . ./.env; set +a`.

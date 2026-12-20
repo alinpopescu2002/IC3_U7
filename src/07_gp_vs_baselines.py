@@ -81,7 +81,7 @@ class DailyGP:
     def _batch(self, Z, known, xy, L):
         days = np.where(known.any(1))[0]
         nmax = int(known[days].sum(1).max())
-        X = np.zeros((len(days), nmax, 2)); Ls = np.zeros((len(days), nmax))
+        X = np.zeros((len(days), nmax, xy.shape[1])); Ls = np.zeros((len(days), nmax))
         R = np.zeros((len(days), nmax)); M = np.zeros((len(days), nmax), bool)
         for i, t in enumerate(days):
             j = np.where(known[t])[0]
